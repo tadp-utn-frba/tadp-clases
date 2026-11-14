@@ -1,0 +1,9 @@
+# Scala
+.bloop/
+.metals/
+target/
+project/
+
+# Editors
+.idea/
+.zed/

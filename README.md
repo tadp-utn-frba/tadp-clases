@@ -51,7 +51,7 @@ Uno puede estar a favor o en contra de las decisiones particulares de estas tecn
 
 Vamos a mencionar entonces algunos de los aspectos más interesantes (para bien o para mal) de estos sistemas de tipos.
 
-### Typescript: Tipandolo con pinzas
+### Typescript: Tipándolo con pinzas
 
 En sí, la filosofía de *TypeScript* consiste en ser una versión más segura de *EcmaScript*, manteniendose fiel a sus principios y sin introducir "features" que no puedan mapearse directamente al lenguaje original.
 Esto implica no requerir un cambio muy abrupto en la forma de programar y preservar la naturaleza "flexible" de ES, lo cual no es fácil...
@@ -68,24 +68,7 @@ x = { a: 5, b: "foo" }
 x = { a: 7 }
 ```
 
-Un detalle interesante es que, una vez que el lenguaje acepta que su tipado no es siempre seguro, se puede permitir hacer algunos chequeos que enfoques más estrictos descartarían por no ser consistentes:
-
-```typescript
-let x: { a: number, b: string }
-
-// Esto, como es de esperarse, tipa.
-let y = { a: 7, b: "bar", c: true }
-x = y
-
-// Pero esto no!
-// TS asume que si harcodeas un literal acá, poner el "c" es probablemente un error.
-x = { a: 7, b: "bar", c: true }
-
-// Incluso se puede optar por incluir o excluir ciertas validaciones.
-x = null
-```
-
-Otra noción *"impura"*, del lenguajes es su aproximación al **Tipado Nominal**. Es posible, además de tipos estructurales definir *Interfaces* de forma muy similar a otros lenguajes, con la diferencia de que las estructuras no necesitan declarar que las implementan de forma explícita. Esto quiere decir que uno no puede confiar en que el objeto fué pensado para cubrir un rol (y no sólo expone la interfaz por casualidad).
+En Typescript no existe el **Tipado Nominal**. Si bien es posible definir *Interfaces* de forma muy similar a otros lenguajes, las estructuras no necesitan declarar que las implementan de forma explícita. Esto quiere decir que uno no puede confiar en que el objeto fue pensado para cubrir un rol (y no sólo expone la interfaz por casualidad).
 
 ```typescript
 interface T { a: number }
@@ -102,11 +85,11 @@ t = new C()
 t = { a: 5 }
 ```
 
-La consecuencia directa es que el aspecto nominal del tipado aporta más expresividad que otra cosa porque, en definitiva, los tipos son escencialmente estructurales. Esto no es ni bueno ni malo, aunque si tiene algunas limitaciones... Cuando alguien declara que quiere pertenecer al tipo `T` el compilador puede validar que implemente la estructura necesaria, pero cuando alguien espera recibir un parámetro de tipo `T` no hay manera de validar que no sea otra cosa con estructura similar. Por otro lado, esto permite que un objeto capaz de cumplir con un tipo no sea rechazado sólo porque no lo declara explicitamente.
+La consecuencia directa es que el aspecto nominal del tipado aporta más expresividad que otra cosa porque, en definitiva, los tipos son estructurales. Esto no es ni bueno ni malo, aunque si tiene algunas limitaciones... Cuando alguien declara que quiere pertenecer al tipo `T` el compilador puede validar que implemente la estructura necesaria, pero cuando alguien espera recibir un parámetro de tipo `T` no hay manera de validar que no sea otra cosa con estructura similar. Por otro lado, esto permite que un objeto capaz de cumplir con un tipo no sea rechazado sólo porque no lo declara explicitamente.
 
 ¿Entonces, cuál es la moraleja? ¿Nos gusta o no nos gusta este "tipado laxo"? Y... Es distinto. Obviamente tenés menos garantías de que un programa que tipa funcione pero, una vez aceptado esto el lenguaje se puede permitir crecer más rápido o implementar conceptos más atrevidos.
 
-Un ejemplo de esto es la **Conjunción y Disjunción de Tipos** que en *Scala* [llevan varios años discutiendo](https://contributors.scala-lang.org/t/whats-the-status-of-union-intersection-types-singleton-types-in-dotty) y *TypeScript* implementa sin ningún tipo de reparo.
+Un ejemplo de esto es la **Conjunción y Disjunción de Tipos**:
 
 ```typescript
 interface Alumno {
@@ -131,9 +114,11 @@ interface Alumno {
 }
 ```
 
+*Scala* actualmente soporta estos features también, pero agregarlos al lenguaje llevó [años de discusiones](https://contributors.scala-lang.org/t/whats-the-status-of-union-intersection-types-singleton-types-in-dotty).
+
 ### Tipos Paramétricos y Varianza
 
-Los típos parámetricos (o, como algunos lenguajes los llaman, **Generics**) consisten básicamente en permitir parametrizar la construcción de un tipo, agregando información que puede ser usada por el chequeador para resolver situaciones complejas, donde la interfaz de un objeto depende de factores externos. Si bien la idea general es bastante sencilla, no todos los lenguajes utilizan estas herramientas del mismo modo. En clase cubrimos (casi todo) el uso que el sistema de tipos de *Scala* hace de estos parámetros y la manera en que decide cómo se relacionan los tipos en función a como se relacionan sus parámetros (**Varianza**), pero sería un error pensar que todos los lenguajes llegan así de lejos para mantener la consistencia de sus tipos. Sin ir más lejos *Java*, el punto de referencia para muchos lenguajes modernos, no maneja varianza de tipos sino que se conforma con cubrir a medias esas situaciones usando [un mecanismo de wildcards](http://www.angelikalanger.com/GenericsFAQ/FAQSections/TypeArguments.html#Topic2).
+Los típos parámetricos (o, como algunos lenguajes los llaman, **Generics**) permiten parametrizar la construcción de un tipo, agregando información que puede ser usada por el chequeador para resolver situaciones complejas, donde la interfaz de un objeto depende de factores externos. Si bien la idea general es bastante sencilla, no todos los lenguajes utilizan estas herramientas del mismo modo. En clase cubrimos (casi todo) el uso que el sistema de tipos de *Scala* hace de estos parámetros y la manera en que decide cómo se relacionan los tipos en función a como se relacionan sus parámetros (**Varianza**), pero sería un error pensar que todos los lenguajes llegan así de lejos para mantener la consistencia de sus tipos. Sin ir más lejos, *Java* no maneja varianza de tipos sino que se conforma con cubrir a medias esas situaciones usando [un mecanismo de wildcards](http://www.angelikalanger.com/GenericsFAQ/FAQSections/TypeArguments.html#Topic2).
 
 *Kotlin*, pese a haber tomado gran parte de sus abstracciones de *Scala* y apuntarlas a usarios de *Java*, decidió que no le gustaba ni un enfoque ni el otro. Del sitio de *Kotlin*:
 
@@ -193,25 +178,36 @@ fun main(args: Array<String>) {
 }
 ```
 
-En el otro extremo del espectro, [si bien puede configurarse para hacer algunos controles básicos](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-6.html), *TypeScript* decide evitarse el problema y hacer todos los generics **Bivariantes**:
+En el otro extremo del espectro, [si bien puede configurarse para hacer algunos controles básicos](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-6.html), *TypeScript* decide evitarse el problema:
 
 ```typescript
-class Animal { }
-class Vaca extends Animal { }
-class VacaLoca extends Vaca { }
+class Animal {}
+class Vaca extends Animal {
+  mugi() { return 'mooooo' }
+}
+class VacaLoca extends Vaca {
+  reite() { return 'jajaja' }
+}
 
-class Corral<T extends Animal> { f(t: T) { return t } }
+class Corral<T extends Animal> {
+  animales: T[] = []
+  agregarAnimal(animal: T) { this.animales.push(animal) }
+}
 
 let a: Corral<Animal> = new Corral()
 let b: Corral<Vaca> = new Corral()
 let c: Corral<VacaLoca> = new Corral()
 
-b = a // Sep.
-b = c // No veo porqué no...
+b = a // Esto falla, no todos los animales pueden mugir
+b = c // Esto se permite!
+
+b.agregarAnimal(new Vaca())
+// Pero después falla en runtime
+c.animales.forEach(vacaLoca => vacaLoca.reite())
+// ERROR: vacaLoca.reite is not a function
 ```
 
 De más está decir que esto no es lo más seguro, pero *TypeScript* elige poner la responsabilidad de evitar esos problemas en el usuario a cambio de permitirle permanecer ignorante sobre teoría de varianza y mantener el tipado suficientemente sencillo para implementar...
-
 
 ### Features locos
 
@@ -219,7 +215,7 @@ El razonamiento es simple: Desde el punto de vista del usuario, el sistema de ti
 
 #### Tipos Condicionales
 
-En typescript es posible definir un tipo en función de un chequeo de tipos:
+En Typescript es posible definir un tipo en función de un chequeo de tipos:
 
 ```typescript
 type Nodo = NodoNum | NodoStr
@@ -236,11 +232,9 @@ const x = valor({ valor: "foo" })
 const y = valor({ valor: 95 })
 ```
 
-#### Index Types
+#### Indexed Types
 
-With index types, you can get the compiler to check code that uses dynamic property names.
-
-*TypeScript* permite el mismo uso de propiedades dinámicas que *EcmaScript*. Esto incluye referenciar el nombre de propiedades con construcciones no-estáticas (Ej.: obj["propiedad"] en lugar de obj.propiedad). Los [Index Types](https://www.typescriptlang.org/docs/handbook/advanced-types.html#index-types) son la construcción sintáctica que permite que el compilador analice código que usa nombres dinámicos de propiedades.
+*TypeScript* permite el mismo uso de propiedades dinámicas que *EcmaScript*. Esto incluye referenciar el nombre de propiedades con construcciones no-estáticas (Ej.: obj["propiedad"] en lugar de obj.propiedad). Los [Indexed Types](https://www.typescriptlang.org/docs/handbook/advanced-types.html#index-types) son la construcción sintáctica que permite que el compilador analice código que usa nombres dinámicos de propiedades.
 
 ```typescript
 class Alumno {
@@ -293,9 +287,9 @@ let joseOpcional: Opcional<Alumno> = { nombre: "jose", legajo: null }
 
 En este ejemplo se define el tipo `Opcional<T>`, que expone todos los campos de `T`, pero cambiando su tipo por la unión entre este y null.
 
-El uso de *mapped types* es sorpresivamente recurrente, al punto en que ya vienen varios predefinidos (Ej: Readonly, Partial, Pick, Record, etc.) e incluso la misma comunidad suele [proponer cosas locas](https://github.com/Microsoft/TypeScript/issues/13257).
+El uso de *mapped types* es sorpresivamente recurrente, al punto en que ya vienen varios predefinidos (Ej: Readonly, Partial, Pick, Record, etc.) e incluso la misma comunidad suele [proponer cosas locas](https://github.com/sindresorhus/type-fest#api).
 
-Dando un paso atrás, es bastante evidente porqué estas construcciones son más raras en lenguajes con un tipado más estricto. De hecho, en *Scala* sólo sería posible modelar una abstracción como *mapped types* usando [whitebox macros](https://docs.scala-lang.org/overviews/macros/blackbox-whitebox.html) (macros cuyos tipo no puede establecerse en tiempo de compilación y que muchos proponen discontinuar justamente porque al tipador no le gustan) y aun así es difícil...
+Dando un paso atrás, es bastante evidente porqué estas construcciones son más raras en lenguajes con un tipado más estricto. De hecho, en *Scala* sólo sería posible modelar una abstracción como *mapped types* usando [macros](https://docs.scala-lang.org/scala3/guides/macros/macros.html) y aun así es difícil...
 
 Combinando estas herramientas con los otros operadores de tipos es posible construir operadores muy avanzados:
 
@@ -575,7 +569,7 @@ Trabajar sin efecto es una de las facetas de la programación funcional más abr
 
 ### Constantes
 
-Casi todos los lenguajes modernos (y muchos de los clásicos) tienen abstracciones que identifican a una referencia como **constante** (o **final**). Básicamente esto significa que la referencia en cuestión puede ser asignada sólo una vez, durante su inicialización, pero no puede ser reasignada luego.
+Casi todos los lenguajes modernos (y muchos de los clásicos) tienen abstracciones que identifican a una referencia como **constante**. Esto significa que la referencia en cuestión puede ser asignada sólo una vez, durante su inicialización, pero no puede ser reasignada luego.
 
 El empuje que el enfoque funcional tuvo en los últimos años propició un cambio en el rol que estas referencias tienen en el código, pasando de ser usadas por muchos casi exclusivamente para evitar repetir el hardcodeo de valores bien conocidos a ser la manera estandard de separar resultados parciales en el código. Además, el soporte para properties inmutables a nivel sintáxis facilitó la popularización del trabajo sin efecto en la POO y abrió las puertas a nuevas preguntas.
 
@@ -1342,3 +1336,7 @@ fun main(args: Array<String>) {
 ```
 
 Esto tiene muchos usos prácticos, varios de los cuales ya vienen predefinidos (Ej.: [inicialización diferida](https://kotlinlang.org/docs/delegated-properties.html#lazy-properties), [propiedades observables](https://kotlinlang.org/docs/delegated-properties.html#observable-properties), [estado compartido](https://kotlinlang.org/docs/delegated-properties.html#storing-properties-in-a-map)).
+
+## Efectos
+
+TODO
