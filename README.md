@@ -2,7 +2,7 @@
 
 La idea de esta clase es plantear cómo se están encarando los enfoques que presentamos en clase en otras técnologías y ver de paso algunas herramientas y nociones nuevas que giran alrededor de problemas similares. En particular vamos a presentar 2 lenguajes que son, a nuestro entender, los exponentes más interesantes de esta segunda generación de tecnologías Objeto-Funcionales: **[Kotlin](https://kotlinlang.org/)**, que tomó muchas ideas de *Scala* y las acomodó al mundo de Android y **[TypeScript](https://www.typescriptlang.org/)** que es hoy por hoy una de las mejores versiones tipadas de [EcmaScript](https://es.wikipedia.org/wiki/ECMAScript) (el contrato sobre el que se definen los *JavaScripts*).
 
-Estos lenguajes van a ser importantes para nosotros no sólo por las buenas ideas a las que llegaron, sino también por sus imperfecciones, los problemas a los que están sujetos, las limitaciones que sus diferentes contextos les imponen y la manera (mala o buena) como decidieron sobrellevarlas. Va a ser interesante también analizar que herramientas copiaron (aunque sea como un indicador de popularidad de ciertos conceptos) y el impacto de algunas aproximaciones innovadoras que presentan a problemas viejos.
+Estos lenguajes van a ser importantes para nosotros no sólo por las buenas ideas a las que llegaron, sino también por sus imperfecciones, los problemas a los que están sujetos, las limitaciones que sus diferentes contextos les imponen y la manera (mala o buena) como decidieron sobrellevarlas. Va a ser interesante también analizar qué herramientas copiaron (aunque sea como un indicador de popularidad de ciertos conceptos) y el impacto de algunas aproximaciones innovadoras que presentan a problemas viejos.
 
 En definitiva, estos lenguajes nos importan porque no son más de lo mismo, sino que tratan (en mayor o menor medida) de darle otra vuelta de rosca a la integración de paradigmas.
 
@@ -36,6 +36,11 @@ En definitiva, estos lenguajes nos importan porque no son más de lo mismo, sino
 - [Auto-Delegación](#auto-delegación)
     - [Class Delegation](#class-delegation)
     - [Property Delegation](#property-delegation)
+- [El ¿futuro? del chequeo de tipos](#el-futuro-del-chequeo-de-tipos)
+    - [Parámetros implícitos](#parámetros-implícitos)
+    - [Efectos](#efectos)
+    - [Borrow checking](#borrow-checking)
+    - [Programando al nivel de tipos](#programando-al-nivel-de-tipos)
 
 -------------------------------------------------------------
 
@@ -47,7 +52,7 @@ Vamos a empezar planteando algunas variantes interesantes a los sistemas de tipo
 
 Basicamente el lenguaje aspira a que su tipado sea una mejor alternativa que el no-tipado de *EcmaScript* y está más preocupado por ser accesible que seguro. Ironicamente, esta laxedad en los chequeos permite luego tipar algunas construcciones complejas que en otros lenguajes más estrictos no serían posibles y tendrían que hacerse usando reflection u otros mecanismos inseguros.
 
-Uno puede estar a favor o en contra de las decisiones particulares de estas tecnologías, pero hay una idea interesante escondida detrás que merece consideración: Los lenguajes (al igual que los problemas que buscan resolver) están atados a un tiempo, un público y un contexto. A veces puede ser buena idea alejarse del paradigma o implementar un concepto de forma menos (o más) rigurosa en pos de mejorar el uso cotidiano.
+Uno puede estar a favor o en contra de las decisiones particulares de estas tecnologías, pero hay una idea interesante escondida detrás que merece consideración: los lenguajes (al igual que los problemas que buscan resolver) están atados a un tiempo, un público y un contexto. A veces puede ser buena idea alejarse del paradigma o implementar un concepto de forma menos (o más) rigurosa en pos de mejorar el uso cotidiano.
 
 Vamos a mencionar entonces algunos de los aspectos más interesantes (para bien o para mal) de estos sistemas de tipos.
 
@@ -85,7 +90,7 @@ t = new C()
 t = { a: 5 }
 ```
 
-La consecuencia directa es que el aspecto nominal del tipado aporta más expresividad que otra cosa porque, en definitiva, los tipos son estructurales. Esto no es ni bueno ni malo, aunque si tiene algunas limitaciones... Cuando alguien declara que quiere pertenecer al tipo `T` el compilador puede validar que implemente la estructura necesaria, pero cuando alguien espera recibir un parámetro de tipo `T` no hay manera de validar que no sea otra cosa con estructura similar. Por otro lado, esto permite que un objeto capaz de cumplir con un tipo no sea rechazado sólo porque no lo declara explicitamente.
+La consecuencia directa es que el aspecto nominal del tipado aporta más expresividad que otra cosa porque, en definitiva, los tipos son estructurales. Esto no es ni bueno ni malo, aunque sí tiene algunas limitaciones... Cuando alguien declara que quiere pertenecer al tipo `T` el compilador puede validar que implemente la estructura necesaria, pero cuando alguien espera recibir un parámetro de tipo `T` no hay manera de validar que no sea otra cosa con estructura similar. Por otro lado, esto permite que un objeto capaz de cumplir con un tipo no sea rechazado sólo porque no lo declara explicitamente.
 
 ¿Entonces, cuál es la moraleja? ¿Nos gusta o no nos gusta este "tipado laxo"? Y... Es distinto. Obviamente tenés menos garantías de que un programa que tipa funcione pero, una vez aceptado esto el lenguaje se puede permitir crecer más rápido o implementar conceptos más atrevidos.
 
@@ -194,16 +199,16 @@ class Corral<T extends Animal> {
   agregarAnimal(animal: T) { this.animales.push(animal) }
 }
 
-let a: Corral<Animal> = new Corral()
-let b: Corral<Vaca> = new Corral()
-let c: Corral<VacaLoca> = new Corral()
+let corralDeAnimales: Corral<Animal> = new Corral()
+let corralDeVacas: Corral<Vaca> = new Corral()
+let corralDeVacasLocas: Corral<VacaLoca> = new Corral()
 
-b = a // Esto falla, no todos los animales pueden mugir
-b = c // Esto se permite!
+corralDeVacas = corralDeAnimales   // Esto falla, no todos los animales pueden mugir
+corralDeVacas = corralDeVacasLocas // Esto se permite!
 
-b.agregarAnimal(new Vaca())
+corralDeVacas.agregarAnimal(new Vaca())
 // Pero después falla en runtime
-c.animales.forEach(vacaLoca => vacaLoca.reite())
+corralDeVacasLocas.animales.forEach(vacaLoca => vacaLoca.reite())
 // ERROR: vacaLoca.reite is not a function
 ```
 
@@ -303,6 +308,7 @@ type Omit<T, K extends keyof T> = { [P in Diff<keyof T, K>]: T[P] }
 // Miembros de T y U donde las definiciones de U prevalecen.
 type Overwrite<T, U> = { [P in Diff<keyof T, keyof U>]: T[P] } & U
 ```
+
 [Acá](https://www.stevefenton.co.uk/2017/11/typescript-mighty-morphing-mapped-types/) hay un artículo lindo que explica un poco esto.
 
 ### Antes y Después del Compilador
@@ -396,7 +402,7 @@ Para el ojo poco entrenado de un tipo optimista, estas interfaces pueden parecer
 
 Vemos entonces que estas abstacciones están mucho más cerca de los *Traits* de *Ducasse* que a los *Mixins* de *Bracha*.
 
-Es cierto que esta no es la opción más flexible o limpia pero, en defensa(?) de *Kotlin*, no es descabellado que un lenguaje que aspira a ser el sucesor de *Java* decida no introducir cambios abruptos en las herramientas de diseño Orientado a Objetos en pos de pelear otras batallas. Dicho esto, sí, duele un poco considerar que el mismo *Java* intrudujo estas abstracciones tarde y medio como una solución de compromiso, porque introducir algo más disruptivo comprometería la **retrocompatibilidad**, con lo cual *Kotlin* se ve limitado por decisiones que se tomaron para la primer JVM, hace más de 20 años. ¿Triste? Puede, ser... Pero este tipo de condicionamiento [no es nada nuevo](https://clipset.com/como-el-culo-de-un-caballo-condiciona-la-tecnologia-espacial-de-la-nasa/).
+Es cierto que esta no es la opción más flexible o limpia pero, en defensa(?) de *Kotlin*, no es descabellado que un lenguaje que aspira a ser el sucesor de *Java* decida no introducir cambios abruptos en las herramientas de diseño Orientado a Objetos en pos de pelear otras batallas. Dicho esto, sí, duele un poco considerar que el mismo *Java* intrudujo estas abstracciones tarde y medio como una solución de compromiso, porque introducir algo más disruptivo comprometería la **retrocompatibilidad**, con lo cual *Kotlin* se ve limitado por decisiones que se tomaron para la primer JVM, hace más de 20 años. ¿Triste? Puede, ser... pero este tipo de condicionamiento [no es nada nuevo](https://clipset.com/como-el-culo-de-un-caballo-condiciona-la-tecnologia-espacial-de-la-nasa/).
 
 En un tono más positivo, *Kotlin* también toma de *Scala* varias de sus ideas más originales sobre cómo obtener objetos.
 
@@ -565,7 +571,7 @@ No se dejen engañar por la falta de tipos y multithreading, *ES* tiene desde ha
 
 ## Inmutabilidad y Efecto
 
-Trabajar sin efecto es una de las facetas de la programación funcional más abrazada por los lenguajes nuevos. Lamentablemente, muchas tecnologías se concentran en detalles que solamente rascan la superficie de la idea, o descartan la posibilidad de producir efectos por completo (y con ella, una parte escencial de la programación Orientada a Objetos). Vamos a marcar entonces algunas de las abstracciones más interesantes que los lenguajes modernos encontraron en su busqueda de un mejor control del efecto.
+Trabajar sin efecto es una de las facetas de la programación funcional más abrazada por los lenguajes nuevos. Lamentablemente, muchas tecnologías se concentran en detalles que solamente rascan la superficie de la idea, o descartan la posibilidad de producir efectos por completo (y con ella, una parte esencial de la programación Orientada a Objetos). Vamos a marcar entonces algunas de las abstracciones más interesantes que los lenguajes modernos encontraron en su busqueda de un mejor control del efecto.
 
 ### Constantes
 
@@ -667,7 +673,6 @@ let curso: Curso
 let cursoRO: Readonly<Curso> = curso
 let cursoDRO: DeepReadonly<Curso> = curso
 
-
 curso.docente = new Docente()    // Que mal! Si retorno mi curso pueden cambiarmelo.
 cursoRO.docente = new Docente()  // Que bien! Puedo hacer sus campos readonly!
 cursoRO.docente.nombre = "Toto"  // Que mal! Sigue siendo mutable...
@@ -676,7 +681,6 @@ cursoDRO.tieneDocente() // Pero el DeepReadonly no tiene la operación para eval
 ```
 
 Todo esto está muy bien pero, como se trató en clase, trabajar sin efecto requiere más que solamente tener variables que no pueden ser reasignadas, es necesario también contar con buenas herramientas para transformar estructuras, definir interfaces que no requieran de mantener un estado y provean alternativas limpias al lanzado de excepciones como mecanismo de control de flujo.
-
 
 ### Expresiones Vs. Sentencias
 
@@ -725,7 +729,6 @@ const n1 = ifThenElse(condicion, () => 1, () => 2)
 
 const n2 = condicion ? 1 : (() => { throw "ufa" })()
 ```
-
 
 ### Transformación de datos inmutables
 
@@ -1128,7 +1131,7 @@ Básicamente, cualquier tipo `T` en *Kotlin* puede marcarse  con un `?` para ind
     val curso: Curso? = null
 ```
 
-En principio esto podría parecer similar a una *conjunción de tipos* `T || null`de *TypeScript*, pero no! En [el sistema de tipos de *Kotlin*](http://natpryce.com/articles/000818.html) el `T?` (o **Nullable Type**) **es supertipo de** `T`. Esto tiene implicaciones enormes, siendo la más obvia y directa que cualquier tipo puede ser usado donde se espera su versión *nullable*.
+En [el sistema de tipos de *Kotlin*](http://natpryce.com/articles/000818.html) el `T?` (o **Nullable Type**) **es supertipo de** `T`. Esto significa que cualquier tipo puede ser usado donde se espera su versión *nullable*.
 
 ```kotlin
     class Curso(val docente: Docente)
@@ -1220,7 +1223,7 @@ Como se ve en los ejemplos, las *Annotations* de *Kotlin* mantienen el enfoque d
 
 ### Extensiones de Interfaz
 
-Durante la cursada analizamos construcciones como los **Implicits** de *Scala* que permiten extender la interfaz de un objeto con nuevos mensajes sin modificarlo e incluso algunas como el **method_missing** de *Ruby* que permite que un objeto responda a mensajes cuyos nombres desconozco en tiempo estático.
+Durante la cursada analizamos construcciones como el **method_missing** de *Ruby* que permite que un objeto responda a mensajes cuyos nombres desconozco en tiempo estático.
 
 Estas operaciones sólo permiten agregar métodos, pero no sobreescribirlos. Esto es así en la mayoría de las tecnologías orientadas a objetos, porque suele implementarse como un *hook* cuando falla el *method lookup* (tratar de capturar cada envío de mensaje, falle o no, es en general muy costoso).
 
@@ -1247,10 +1250,10 @@ loritoInteligente.decimeHola() // retorna Hola
 loritoInteligente.decimeChau() // retorna Chau! Esto no es un method_missing!
 ```
 
-Este enfoque permite capturar cualquier envío de mensaje, ya que no afecta el *method lookup* de todos los objetos, solo de los pocos proxiados (?).
+Este enfoque permite capturar cualquier envío de mensaje, ya que no afecta el *method lookup* de todos los objetos, solo de los pocos proxeados.
 **Nota:** Ya podemos volver a ver [el código de *Lenses*](#transformación-de-datos-inmutables).
 
-Del otro lado del espectro, en lo referente a extensiones de interfaces, *Kotlin* mantiene posiciones extrañas. Por un lado se presenta muy restrictivo, debido a [la desafortunada decisión de hacer todas las abstracciones *final* por defecto](https://discuss.kotlinlang.org/t/classes-final-by-default/166/4) que impide, entre otras cosas, extender clases que no hayan sido explicitamente marcadas como `open`; mientras que, por el otro, define unas herramientas a las que llama **Extensions**, muy similares a las **Implicit Classes** de *Scala*, que permiten extender (pero no sobreescribir) cualquier clase, abierta o no, con *métodos* y *properties*.
+Del otro lado del espectro, en lo referente a extensiones de interfaces, *Kotlin* mantiene posiciones extrañas. Por un lado se presenta muy restrictivo, debido a [la desafortunada decisión de hacer todas las abstracciones *final* por defecto](https://discuss.kotlinlang.org/t/classes-final-by-default/166/4) que impide, entre otras cosas, extender clases que no hayan sido explicitamente marcadas como `open`; mientras que, por el otro, define unas herramientas a las que llama **Extensions**, que permiten extender (pero no sobreescribir) cualquier clase, abierta o no, con *métodos* y *properties*.
 
 ```kotlin
 class Inutil(val nombre: String)
@@ -1337,6 +1340,233 @@ fun main(args: Array<String>) {
 
 Esto tiene muchos usos prácticos, varios de los cuales ya vienen predefinidos (Ej.: [inicialización diferida](https://kotlinlang.org/docs/delegated-properties.html#lazy-properties), [propiedades observables](https://kotlinlang.org/docs/delegated-properties.html#observable-properties), [estado compartido](https://kotlinlang.org/docs/delegated-properties.html#storing-properties-in-a-map)).
 
-## Efectos
+## El ¿futuro? del chequeo de tipos
 
-TODO
+Hasta acá las cosas que vimos se pueden considerar parte del *mainstream* de los lenguajes de programación. Para terminar, vamos a ver algunas ideas que son menos populares, pero que en general ya varios lenguajes fueron adoptando. En todos los casos, se busca expandir los aspectos de los programas que el chequeo de tipos permite validar.
+
+### Parámetros implícitos
+
+En la mayoría de los lenguajes de programación es normal encontrarse con objetos que pueden ser accedidos desde cualquier parte de nuestro programa: objetos globales con configuración de la aplicación, loggers, clocks o clientes de base de datos.
+
+En general las referencias a objetos globales son un anti-patrón, ya que acoplan el código a una implementación concreta (por ejemplo, la hora del sistema) y dificultan el testeo. En su lugar es preferible parametrizar esas dependencias, ya sea literalmente como parámetros del método o función que las necesita, o como estado de la clase que tiene ese comportamiento. Esto sin embargo lleva a código bastante verboso y engorroso de leer, por lo cual en la práctica se opta por utilizar frameworks de inyección de dependencias (como Spring, en Java):
+
+```java
+import java.time.{Clock, Instant}
+
+@Configuration
+class AppConfig {
+    @Bean
+    Clock clock() {
+        return Clock.systemUTC();
+    }
+}
+
+class Registro {
+    private final Clock clock;
+
+    @Autowired
+    public Registro(Clock clock) {
+        this.clock = clock;
+    }
+
+    public Instant createdAt() {
+        return Instant.now(clock);
+    }
+}
+```
+
+Sin embargo estos frameworks resuelven el problema **por fuera** del lenguaje, recurriendo a herramientas de metaprogramación, y por lo tanto carecen de garantías en tiempo de compilación. Siguiendo el ejemplo anterior, si la aplicación no define un reloj para inyectar en el registro, el error recién se va a producir en tiempo de ejecución.
+
+Algunos lenguajes, como Scala y Kotlin, proponen un mecanismo para resolver este problema dentro del lenguaje: [implicit parameters](https://docs.scala-lang.org/tour/implicit-parameters.html)/[context parameters](https://kotlinlang.org/docs/context-parameters.html) (respectivamente). Son parámetros especiales que permiten a las funciones/métodos declarar dependencias que no tienen que pasarse explícitamente, sino que se obtienen de forma implícita a partir del contexto en el que se usan esas functiones/métodos.
+
+```scala
+import java.time.{Clock, Instant, ZoneOffset}
+
+// `using` indica que el parámetro es implícito
+def createdAt()(using clock: Clock): Instant = Instant.now(clock)
+
+// Dentro de la aplicación, usamos el reloj del sistema
+given Clock = Clock.systemUTC()
+
+createdAt() // devuelve el instante actual
+
+def test(): Unit =
+  // en los tests, podemos definir nuestro propio reloj
+  given Clock = Clock.fixed(
+    Instant.parse("2026-01-01T00:00:00Z"),
+    ZoneOffset.UTC
+  )
+
+  assert(createdAt() == Instant.parse("2026-01-01T00:00:00Z"))
+```
+
+Si un parámetro implícito no está disponible en el contexto que se usa `createdAt`, se produce un error en tiempo de compilación.
+
+[TODO ¿hablar de **capabilities**? Algo peor que las referencias globales en sí es el hecho de que en cualquier lugar de tu aplicación podés acceder a funcionalidad muy poderosa y potencialmente insegura (por ejemplo, `Files.readString(Path.of("config.txt"))` para leer archivos en Java)]
+
+Los parámetros implícitos son mucho más poderosos de lo que podría parecer a simple vista. No solo nos permiten hacer explícitas las dependencias de un método/función, sino que también sirven como base para implementar mecanismos como **typeclasses** (como las de Haskell!).
+
+```scala
+// Scala define el trait `Ordering` (implementación simplificada a fines ilustrativos)
+trait Ordering[T]:
+  // Devuelve un número negativo si a < b, cero si a == b o un número positivo si a > b
+  def compare(a: T, b: T): Int
+
+class List[T]:
+  // `List::sorted` recibe una instancia de Ordering sobre un tipo concreto como parámetro implícito
+  def sorted(using ordering: Ordering[T]): List[T] =
+    this.sortWith((a, b) => ordering.compare(a, b) < 0)
+ 
+// Esto permite que en nuestro código defina clases arbitrarias como "ordenables"
+case class Persona(nombre: String, edad: Int)
+
+given Ordering[Persona] with
+  def compare(a: Persona, b: Persona): Int =
+    a.edad.compare(b.edad)
+
+val people = List(
+  Persona("Ana", 30),
+  Persona("Luis", 20),
+  Persona("Eva", 25)
+)
+
+people.sorted // [Person("Luis", 20), Person("Eva", 25), Person("Ana", 30)]
+```
+
+En Java esto se puede lograr haciendo que `Persona` implemente la interfaz `Comparable`, pero para eso nosotros tenemos que ser quienes hayan definido la clase `Persona`! Las typeclasses son más flexibles, porque definen la operación que nos interesa por afuera de la clase original, permitiéndonos hacer a cualquier clase polimórfica de forma _retroactiva_.
+
+### Efectos
+
+Con los parámetros implícitos vimos cómo hacer visible en la firma algo que antes quedaba escondido en el cuerpo de una función. Por ejemplo, `createdAt` devuelve un `Instant`, pero también necesita un `Clock`. Ahora podemos hacernos una pregunta parecida: además de decirnos qué valor devuelve una función, ¿puede su firma decirnos algo sobre lo que puede pasar al ejecutarla?
+
+Pensemos en dos funciones que devuelven un `String`. Una arma un saludo a partir de un nombre. La otra lee el nombre de un archivo `user.txt`. El tipo de retorno nos dice qué obtenemos si la llamada devuelve un valor. Pero la segunda función también accede al file system y puede fallar si el archivo no existe. Un **sistema de efectos** le permite al compilador distinguir esos casos y seguir esa información a través de las llamadas.
+
+De la misma forma, en general es imposible viendo la firma de una función saber si es una función pura o si puede producir un efecto al ser invocada.
+
+Los efectos son información adicional que forma parte de la firma de las funciones, y determinan qué se puede hacer dentro de ellas, y cómo pueden componerse. Veamos algunos ejemplos en **Koka**, un lenguaje que implementa efectos:
+
+```koka
+import std/num/random
+
+// total: función matemática pura
+fun sqr(x: int) : total int {
+  x * x
+}
+
+// exn: puede lanzar una excepción
+fun divide(x: int, y: int) : exn int {
+  if y == 0 then throw("No se puede dividir por cero") else x / y
+}
+
+// div: puede no terminar (diverge)
+fun forever() : div () {
+  forever()
+}
+
+// console: puede escribir a la consola
+fun print(message: string) : console () {
+  println(message)
+}
+
+// ndet: no determinística
+fun rand() : ndet int {
+  srandom-int()
+}
+```
+
+Los efectos, por un lado, nos dan ciertas garantías sobre qué clase de cosas pueden pasar o no al llamar una función: una función `total` nunca va a fallar, una función que no sea `ndet` siempre va a devolver el mismo resultado al llamarla, y una función que usa la consola no puede leer un archivo.
+
+También definen cómo estas funciones se pueden componer. Una función puede llamar a cualquier otra que requiera los mismos o menos efectos (por ejemplo, una función que falla puede llamar internamente a una función total) pero nunca a una que requiera más efectos.
+
+Lo interesante es que al reificar los efectos como parte de la firma de la función, también podemos tener **polimorfismo de efectos**.
+
+```koka
+// `map` es genérica sobre los efectos de `f`
+fun map(list : list<a>, f : a -> e b) : e list<b> 
+  match list
+    Cons(head,tail) -> Cons(f(head), map(tail,f) )
+    Nil -> Nil  
+```
+
+De esta forma, `map` "hereda" los efectos de la función que aplica: si la función es total, puede lanzar una excepción, o es no determinística, lo mismo va ocurrir con `map`.
+
+[TODO hablar de effect handlers]
+
+#### Efectos vs mónadas
+
+Puede notarse cierto paralelismo entre efectos y mónadas: los dos permiten expresar qué puede pasar durante una computación, además de qué valor devuelve, y cómo se combina ese comportamiento al encadenar operaciones.
+
+Semánticamente, no hay mucha diferencia entre una función en Koka que indica que puede fallar usando el efecto `exn`, y una en Scala que lo hace devolviendo un `Try`.
+
+Sin embargo, los mecanismos no funcionan de la misma manera.
+
+Trabajar con efectos tiene la ventaja de que el código es en general menos verboso. Trabajar con mónadas implica wrappear expresiones en estructuras monádicas y usar operaciones monádicas (como `map` o `flatMap`) para secuenciarlas. Como vimos, esto se vuelve difícil de leer muy rápido, y por eso los lenguajes donde se utilizan con frecuencia estructuras monádicas tienen sintaxis especial para trabajar con ellas, como el [for comprehension](https://docs.scala-lang.org/tour/for-comprehensions.html) en Scala. Pero justamente necesitamos sintaxis _diferente_ del código "normal" que escribimos cuando no usamos mónadas.
+
+Otra ventaja de los efectos está relacionada con el _subtipado_. El efecto de una función no modifica su tipo de retorno, y una función con menos efectos se puede usar en el lugar de una que requiere más efectos:
+
+```koka
+// run recibe una función que puede fallar
+fun run(f: () -> exn int): exn int
+  f()
+
+fun example(): exn int
+  // pero también puedo pasarle una función pura
+  run(fn() 42)
+```
+
+Con las mónadas en cambio estamos forzados a wrappear todos los valores de retorno en un `Try`:
+
+```scala
+def run(f: () => Try[Int]): Try[Int] =
+  f()
+
+// Success(42)
+run(() => Try(42))
+run(() => 42) // esto produce un error de compilación, porque `run` espera un `Try[Int]`
+```
+
+[TODO hablar de composición de varias mónadas vs de varios efectos]
+
+Por otro lado, para trabajar con efectos es necesario tener soporte del lenguaje, mientras que las mónadas pueden existir como liberías. Esto nos permite implementarlas en cualquier lenguaje, aunque de forma más verbosa y sin darnos las mismas garantías en tiempo de compilación que los efectos (por ejemplo, nada nos impide lanzar una excepción en una función que devuelve un `Try`).
+
+#### Excepciones chequeadas
+
+Podríamos decir que **Java** tuvo una forma limitada y específica de efectos desde sus inicios: las **excepciones chequeadas**. En Java, los métodos pueden incluir una anotación sobre las excepciones que lanzan, y quienes los llaman están obligados a manejarlas o a propagar la excepción en la firma del método:
+
+```java
+String readConfig() throws IOException {
+  return Files.readString(Path.of("config.txt"));
+}
+
+String configOrDefault() {
+  try {
+    return readConfig()
+  } catch (IOException e) {
+    return "";
+  }
+}
+```
+
+Las excepciones chequeadas fueron históricamente criticadas, y en la práctica hay muchos desarrolladores que activamente evitan usarlas, prefiriendo las **excepciones no chequeadas**.
+
+Parte de la crítica estaba relacionada con la percepción de que trackear errores a nivel de tipos agregaba una verbosidad innecesaria y poco útil al lenguaje (el mismo argumento de quienes prefieren lenguajes dinámicos antes que lenguajes con chequeo estático de tipos), pero también hay problemas concretos en cómo las excepciones chequeadas se integran con el resto del lenguaje. Concretamente, Java carece del equivalente al *polimorfismo de efectos* para las excepciones chequeadas: métodos de orden superior como `Stream::map` esperan lambdas que no lancen ninguna excepción chequeada, lo cual limita mucho su uso.
+
+Así como pasó con la herencia múltiple, podemos ver cómo una idea que responde a una necesidad real (saber si un método dado puede o no lanzar una excepción) se vuelve impopular por décadas y luego reflota con una implementación más pulida.
+
+##### Capture checking en Scala
+
+[TODO hablar de cómo Scala permite trackear capabilities]
+
+https://nrinaudo.github.io/articles/capabilities.html
+
+### Borrow checking
+
+[TODO hablar de Rust]
+
+Scala tiene una funcionalidad experimental que agrega borrow checking arriba del mecanismo de capture checking: [separation checking](https://docs.scala-lang.org/scala3/reference/experimental/capture-checking/separation-checking.html). [TODO desarrollar]
+
+### Programando al nivel de tipos
+
+> Type-level programming is a technique where computation happens within a language's type system during compile time rather than at runtime. Instead of processing data values (like numbers or strings), the compiler evaluates logic, transformations, and constraints on types (like custom interfaces, singletons, or generic parameters).
+
+Idris es probablemente el mejor exponente de este modelo. [TODO desarrollar]
