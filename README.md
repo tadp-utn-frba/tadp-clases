@@ -11,34 +11,39 @@ En definitiva, estos lenguajes nos importan porque no son más de lo mismo, sino
 ## Tabla de Contenido
 
 - [Tipado](#tipado)
-- [Typescript: Tipandolo con pinzas](#typescript-tipandolo-con-pinzas)
-- [Tipos Paramétricos y Varianza](#tipos-paramétricos-y-varianza)
-- [Features locos](#features-locos)
-    - [Tipos Condicionales](#tipos-condicionales)
-    - [Index Types](#index-types)
-    - [Mapped Types](#mapped-types)
-- [Antes y Después del Compilador](#antes-y-después-del-compilador)
+    - [Typescript: Tipándolo con pinzas](#typescript-tipándolo-con-pinzas)
+    - [Tipos Paramétricos y Varianza](#tipos-paramétricos-y-varianza)
+    - [Features locos](#features-locos)
+        - [Tipos Condicionales](#tipos-condicionales)
+        - [Indexed Types](#indexed-types)
+        - [Mapped Types](#mapped-types)
+    - [Antes y Después del Compilador](#antes-y-después-del-compilador)
 - [Definición de Objetos](#definición-de-objetos)
-- [Kotlin: Entre la Scala y la pared](#kotlin-entre-la-scala-y-la-pared)
-- [Typescript/ES: Ahora con... Clases?](#typescriptes-ahora-con-clases)
+    - [Kotlin: Entre la Scala y la pared](#kotlin-entre-la-scala-y-la-pared)
+    - [Typescript/ES: Ahora con... Clases?](#typescriptes-ahora-con-clases)
 - [Inmutabilidad y Efecto](#inmutabilidad-y-efecto)
-- [Constantes](#constantes)
-- [Expresiones Vs. Sentencias](#expresiones-vs-sentencias)
-- [Transformación de datos inmutables](#transformación-de-datos-inmutables)
+    - [Constantes](#constantes)
+    - [Expresiones Vs. Sentencias](#expresiones-vs-sentencias)
+    - [Transformación de datos inmutables](#transformación-de-datos-inmutables)
+        - [Skip](#skip)
+        - [Idris](#idris)
 - [Funciones como elementos de primer órden](#funciones-como-elementos-de-primer-órden)
 - [Pattern Matching y Control de Flujo](#pattern-matching-y-control-de-flujo)
-- [Decisiones basadas en el tipo](#decisiones-basadas-en-el-tipo)
-- [Control de flujo basado en valores](#control-de-flujo-basado-en-valores)
+    - [Decisiones basadas en el tipo](#decisiones-basadas-en-el-tipo)
+    - [Control de flujo basado en valores](#control-de-flujo-basado-en-valores)
 - [Mónadas y Secuenciamiento](#mónadas-y-secuenciamiento)
 - [Metaprogramación](#metaprogramación)
-- [Metadata](#metadata)
-- [Extensiones de Interfaz](#extensiones-de-interfaz)
-- [Auto-Delegación](#auto-delegación)
-    - [Class Delegation](#class-delegation)
-    - [Property Delegation](#property-delegation)
+    - [Metadata](#metadata)
+    - [Extensiones de Interfaz](#extensiones-de-interfaz)
+    - [Auto-Delegación](#auto-delegación)
+        - [Class Delegation](#class-delegation)
+        - [Property Delegation](#property-delegation)
 - [El ¿futuro? del chequeo de tipos](#el-futuro-del-chequeo-de-tipos)
     - [Parámetros implícitos](#parámetros-implícitos)
     - [Efectos](#efectos)
+        - [Efectos vs mónadas](#efectos-vs-mónadas)
+        - [Excepciones chequeadas](#excepciones-chequeadas)
+        - [Capture checking en Scala](#capture-checking-en-scala)
     - [Borrow checking](#borrow-checking)
     - [Programando al nivel de tipos](#programando-al-nivel-de-tipos)
 
@@ -826,6 +831,74 @@ const otroCurso = $nombreDeCurso(unCurso, "taDEp")
 console.log($nombreDeCurso(unCurso))
 ```
 
+Otros lenguajes menos populares proponen mecanismos menos verbosos para modificar estructuras anidadas,
+que nos parecen interesantes de comentar.
+
+#### Skip
+
+> [Skip](https://skiplang.com/index.html) es un lenguaje que combina nociones de programación funcional y orientada objetos, pero que hace un énfasis principal en distinguir aquellas operaciones que son _puras_ de las que producen algún tipo de _efecto de lado_.
+
+Esto incluye a la asignación: Skip requiere agregar un `!` para designar qué parte de un objeto es modificada por la asignación.
+
+```skip
+materia.!nombre = "Técnicas Avanzadas de Programación"
+```
+
+Este ejemplo funciona como la mayoría de los lenguajes de programación. El atributo `nombre` de la materia va a ser modificado para pasar a apuntar al string `"Técnicas Avanzadas de Programación"`. Sin embargo, también podemos poner el signo de exclamación al comienzo de la sentencia:
+
+```skip
+!materia.nombre = "Técnicas Avanzadas de Programación"
+```
+
+En este caso, lo que va cambiar es adónde apunta la variable `materia`. La materia original no se modifica, sino que se crea **una nueva copia** de la materia con el nuevo nombre.
+
+Esto permite modificar estructuras anidadas de forma muy concisa:
+
+```skip
+// Se modifica la referencia `curso`, creando copias del curso y la materia
+!curso.materia.nombre = "Técnicas Avanzadas de Programación"
+// Se modifica la materia del `curso` para apuntar a una copia de la materia con el nuevo nombre
+curso.!materia.nombre = 0
+```
+
+Sin embargo, este mecanismo es eminentemente imperativo. La forma de producir múltiples cambios en un objeto es realizar varias asignaciones, una debajo de la otra.
+
+#### Idris
+
+[Idris](https://idris-lang.org/Idris2/) es un lenguaje funcional, en la misma línea que Haskell. Al igual que Haskell, ofrece una sintaxis conveniente para generar cambios en estructuras de datos:
+
+```idris
+renombrarMateria : String -> Materia -> Materia
+renombrarMateria nuevoNombre materia = { nombre := nuevoNombre } materia
+```
+
+Además extiende esta sintaxis a estructuras anidadas:
+
+```idris
+renombrarMateriaDeCurso : String -> Curso -> Curso
+renombrarMateriaDeCurso nuevoNombre curso = { materia.nombre := nuevoNombre } curso
+```
+
+Y también permite aplicar una función para obtener un nuevo valor a partir del anterior, usando `$=`:
+
+```idris
+agregarAlumno : String -> Curso -> Curso
+agregarAlumno alumno curso = { alumnos $= (alumno ::) } curso
+```
+
+Pero lo más interesante es que, a diferencia de Haskell, la sintaxis para modificar una estructura es un ciudadano de primer orden, lo cual permite componer modificaciones fácilmente:
+
+```idris
+// La modificación en sí es una función!
+renombrarMateria : String -> Materia -> Materia
+renombrarMateria nuevoNombre = { nombre := nuevoNombre }
+// Con lo cual se puede usar en un lugar donde se espera una función, como `map`
+renombrarMateriasDeCursos : String -> List Curso -> List Curso
+renombrarMateriasDeCursos nuevoNombre = map ({ materia.nombre := nuevoNombre })
+// Y también se pueden encadenar modificaciones
+reiniciarCurso : String -> Curso -> Curso
+reiniciarCurso nuevoNombre = ({ alumnos := [] }) . ({ materia.nombre := nuevoNombre })
+```
 
 ## Funciones como elementos de primer órden
 
@@ -1342,7 +1415,7 @@ Esto tiene muchos usos prácticos, varios de los cuales ya vienen predefinidos (
 
 ## El ¿futuro? del chequeo de tipos
 
-Hasta acá las cosas que vimos se pueden considerar parte del *mainstream* de los lenguajes de programación. Para terminar, vamos a ver algunas ideas que son menos populares, pero que en general ya varios lenguajes fueron adoptando. En todos los casos, se busca expandir los aspectos de los programas que el chequeo de tipos permite validar.
+Hasta acá las cosas que vimos se pueden considerar parte del *mainstream* de los lenguajes de programación. Para terminar, vamos a ver algunas ideas que son menos populares, pero que en general ya varios lenguajes fueron adoptando. En todos los casos, se busca expandir los aspectos de los programas que el chequeo de tipos permite validar en tiempo de compilación, para proveer más seguridad en runtime.
 
 ### Parámetros implícitos
 
@@ -1553,9 +1626,9 @@ Parte de la crítica estaba relacionada con la percepción de que trackear error
 
 Así como pasó con la herencia múltiple, podemos ver cómo una idea que responde a una necesidad real (saber si un método dado puede o no lanzar una excepción) se vuelve impopular por décadas y luego reflota con una implementación más pulida.
 
-##### Capture checking en Scala
+#### Capture checking en Scala
 
-[TODO hablar de cómo Scala permite trackear capabilities]
+[TODO hablar de cómo Scala permite trackear capabilities, y del solapamiento semántico entre efectos y capabilities]
 
 https://nrinaudo.github.io/articles/capabilities.html
 
